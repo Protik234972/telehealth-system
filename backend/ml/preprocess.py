@@ -49,6 +49,17 @@ def preprocess_text(text: str) -> str:
 
     t = text
 
+    # Strip neutral PatientPortal duration metadata and trailing boilerplate
+    # while keeping reported symptom names inside [Reported Symptoms: ...]
+    t = re.sub(r"\|\s*Duration:\s*[^\]]*", "", t, flags=re.I)
+    t = re.sub(r"\[\s*Duration:\s*[^\]]*\]\s*", "", t, flags=re.I)
+    t = re.sub(
+        r"\bexperienced\s+for\s+(?:just\s+started\s*\([^)]*\)|(?:[<>]=?\s*)?\d+(?:\s*[–-]\s*\d+)?\s*(?:hours?|days?|weeks?))\.?",
+        "",
+        t,
+        flags=re.I,
+    )
+
     # Standardize and preserve critical clinical impairment and emergency phrases
     t = re.sub(r"\b(can't|cant|cannot)\s+(breathe|breath|breeth)\b", "cannot_breathe", t, flags=re.I)
     t = re.sub(r"\b(can't|cant|cannot)\s+walk\b", "cannot_walk", t, flags=re.I)

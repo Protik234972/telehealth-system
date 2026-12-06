@@ -612,15 +612,30 @@ EMERGENCY_TEMPLATES = [
     "[Reported Symptoms: Slurred Speech / Facial Droop | Duration: Just started (< 2 hours)] Right side face is drooping, cannot lift arm, words coming out jumbled",
     "[Reported Symptoms: Uncontrolled Bleeding | Duration: Just started (< 2 hours)] Deep cut on arm spurting bright red blood, towels soaked through",
     "[Reported Symptoms: Chest Pressure / Radiating Pain, Difficulty Breathing | Duration: Just started (< 2 hours)] Patient presents with Chest Pressure / Radiating Pain, Difficulty Breathing experienced for Just started (< 2 hours).",
+    "[Reported Symptoms: Chest Pain / Pressure, Shortness of Breath | Duration: < 2 Hours] Patient presents with Chest Pain / Pressure, Shortness of Breath experienced for < 2 Hours.",
     "[Reported Symptoms: Acute Injury / Bleeding | Duration: Just started (< 2 hours)] Open fracture with bone visible through thigh laceration, severe bleeding",
     "[Reported Symptoms: Dizziness / Fainting, Chest Pain / Pressure | Duration: Just started (< 2 hours)] Collapsed after sudden crushing chest tightness, cold clammy skin",
     "[Reported Symptoms: Allergic Reaction / Swelling | Duration: Just started (< 2 hours)] Accidental peanut exposure, throat swollen shut, tongue huge, wheezing",
+    "[Reported Symptoms: Allergic Reaction / Swelling | Duration: 1–2 Days] numb face",
+    "[Reported Symptoms: Allergic Reaction / Swelling | Duration: < 2 Hours] facial numbness, lip swelling, and trouble breathing",
     "[Reported Symptoms: Severe Headache | Duration: Just started (< 2 hours)] Sudden thunderclap headache reached 10/10 instantly, vomiting and neck stiffness",
     "[Reported Symptoms: High Fever >38.5°C, Difficulty Breathing | Duration: Just started (< 2 hours)] Temperature 40C, lethargic, struggling to inhale, SpO2 80%",
     "[Reported Symptoms: Chest Pain / Pressure, Dizziness / Fainting | Duration: Just started (< 2 hours)] Severe pressure in chest, feeling dizzy, passed out momentarily",
     "[Reported Symptoms: Difficulty Breathing, Allergic Reaction / Swelling | Duration: Just started (< 2 hours)] Bee sting 15 mins ago, airway swelling, stridor and fainting",
     "[Reported Symptoms: Acute Injury / Bleeding, Dizziness / Fainting | Duration: Just started (< 2 hours)] Arterial spurting from power tool wound, losing consciousness",
     "[Reported Symptoms: Slurred Speech / Facial Droop, Dizziness / Fainting | Duration: Just started (< 2 hours)] Sudden right hemiparesis and garbled words, collapsed",
+    "[Duration: < 2 Hours] broken skull, severe bleeding",
+    "[Duration: < 2 Hours] fractured skull with heavy bleeding from head",
+
+    # SKULL FRACTURE, SEVERE HEMORRHAGE & ALLERGIC FACIAL NUMBNESS
+    "{opener}Broken skull with severe bleeding after head trauma{ending}",
+    "{opener}Skull fracture and heavy bleeding from scalp wound, feeling faint{ending}",
+    "{opener}Cracked skull from fall, severe bleeding that will not stop{ending}",
+    "{opener}Depressed skull fracture with profuse bleeding and confusion{ending}",
+    "{opener}Broken skull and severe hemorrhage after collision{ending}",
+    "{opener}Facial numbness and numb lips with sudden allergic swelling after eating{ending}",
+    "{opener}Face feels numb and tongue swelling rapidly from severe allergic reaction{ending}",
+    "{opener}Allergic reaction with numb face, lip swelling, and trouble swallowing{ending}",
 
     # INFORMAL / TYPO EMERGENCY VARIATIONS
     "{opener}chesst payne radiate to left arm cant breeth sweeting alot feal like dieng{ending}",
@@ -751,6 +766,14 @@ URGENT_TEMPLATES = [
     "{opener}Foreign particle trapped under upper eyelid, scratching eyeball with every blink, intense pain{ending}",
     "{opener}Severe acute conjunctivitis with copious purulent discharge gluing eyelids shut, photophobia and chemosis{ending}",
 
+    # ACUTE FEBRILE / DENGUE-LIKE SYNDROMES
+    "{opener}Sudden fever with headache, pain behind the eyes, muscle/joint/bone aches, nausea or vomiting, and rash{ending}",
+    "{opener}Sudden high fever up to 40C / 104F along with severe aches, nausea, vomiting, or a rash{ending}",
+    "{opener}Acute dengue-like febrile illness: sudden high fever 39.5C, pain behind the eyes, severe joint aches, and rash{ending}",
+    "{opener}Sudden high fever 39.8C with severe headache, retro-orbital eye pain, muscle aches, nausea, and rash{ending}",
+    "{opener}High fever 39.2C with severe body aches, nausea, persistent vomiting, and widespread skin rash{ending}",
+    "{opener}Sudden onset high fever 103.5F with headache, pain behind eyes, bone aches, and vomiting{ending}",
+
     # PORTAL COMPOSITE FORMATTED STRINGS (URGENT)
     "[Reported Symptoms: Severe Pain | Duration: Just started (< 2 hours)] 10/10 stabbing abdominal pain in lower right side, vomiting bile, cannot stand upright",
     "[Reported Symptoms: High Fever (>103°F) | Duration: 1–2 Days] High fever with rigors, painful flank pain and dark urine",
@@ -758,14 +781,24 @@ URGENT_TEMPLATES = [
     "[Reported Symptoms: Severe Headache / Migraine | Duration: 3–7 Days] Throbbing unilateral headache with photophobia and nausea",
     "[Reported Symptoms: Sprain / Suspected Fracture | Duration: 1–2 Days] Fell on ice, wrist is visibly deformed and swollen, cannot move fingers",
     "[Reported Symptoms: Abdominal Pain | Duration: 1–2 Days] Sharp lower right quadrant pain worsening over past 24 hours with nausea",
+    "[Reported Symptoms: High Fever >38.5°C | Duration: < 2 Hours] Patient presents with High Fever >38.5°C experienced for < 2 Hours.",
+    "[Reported Symptoms: High Fever >38.5°C | Duration: 1–2 Days] Patient presents with High Fever >38.5°C experienced for 1–2 Days.",
     "[Reported Symptoms: High Fever >38.5°C | Duration: 1–2 Days] Temperature 39.4C, intense ear pain and purulent discharge from canal",
+    "[Reported Symptoms: High Fever >38.5°C | Duration: 1–2 Days] a sudden high fever (up to 40°C / 104°F) along with severe aches, nausea, vomiting, or a rash",
     "[Reported Symptoms: Nausea / Vomiting | Duration: 1–2 Days] Acute gastroenteritis, vomiting constantly, dry lips, unable to retain oral fluids",
+    "[Reported Symptoms: Severe Headache, Nausea / Vomiting | Duration: < 2 Hours] Patient presents with Severe Headache, Nausea / Vomiting experienced for < 2 Hours.",
+    "[Reported Symptoms: Nausea / Vomiting, Severe Headache | Duration: 1–2 Days] Patient presents with Nausea / Vomiting, Severe Headache experienced for 1–2 Days.",
+    "[Reported Symptoms: Dizziness / Fainting | Duration: 1–2 Days] Patient presents with Dizziness / Fainting experienced for 1–2 Days.",
+    "[Reported Symptoms: Allergic Reaction / Swelling | Duration: 1–2 Days] Patient presents with Allergic Reaction / Swelling experienced for 1–2 Days.",
+    "[Reported Symptoms: Abdominal Pain | Duration: 1–2 Days] Patient presents with Abdominal Pain experienced for 1–2 Days.",
     "[Reported Symptoms: Acute Injury / Bleeding | Duration: < 2 Hours] Deep knife laceration on hand, bleeding controlled with towel, gaping open",
     "[Reported Symptoms: Severe Pain, High Fever >38.5°C | Duration: 1–2 Days] Severe flank pain with 103F fever and chills, possible kidney infection",
     "[Reported Symptoms: Abdominal Pain, Nausea / Vomiting | Duration: 1–2 Days] Severe right lower quadrant tenderness, fever 101F, cannot walk upright",
     "[Reported Symptoms: Severe Headache | Duration: 1–2 Days] Throbbing migraine, photophobia, nausea, unresponsive to over the counter pain meds",
     "[Reported Symptoms: Acute Injury / Bleeding, Sprain / Suspected Fracture | Duration: Just started (< 2 hours)] Twisted ankle with loud audible crack, massive bruising",
     "[Reported Symptoms: High Fever >38.5°C, Abdominal Pain | Duration: 1–2 Days] Acute fever of 39.2C with sharp right lower abdominal pain",
+    "[Duration: 1–2 Days] sudden fever with headache, pain behind the eyes, muscle/joint/bone aches, nausea or vomiting, and rash.",
+    "[Duration: 1–2 Days] a sudden high fever (up to 40°C / 104°F) along with severe aches, nausea, vomiting, or a rash",
 
     # INFORMAL / TYPO URGENT VARIATIONS
     "{opener}bad headacke throbbing cant sleep throwing up since yesturday night{ending}",
@@ -909,6 +942,22 @@ ROUTINE_TEMPLATES = [
     "{opener}Mild throat dryness from air conditioner, denies fever, chills, or difficulty swallowing{ending}",
     "{opener}Annual wellness consult: patient denies fatigue, denies fever, denies weight changes, feeling great{ending}",
 
+    # BENIGN EVERYDAY PRIMARY-CARE COMPLAINTS (NO RED FLAGS)
+    "{opener}Normal pain on leg, and headache, no fever or swelling{ending}",
+    "{opener}Mild pain on leg and ordinary mild headache since morning, feeling fine otherwise{ending}",
+    "{opener}Slight leg ache and mild headache, no fever, no numbness or dizziness{ending}",
+    "{opener}Normal muscle pain in leg after walking and slight headache, afebrile{ending}",
+    "{opener}Minor extremity pain and ordinary tension headache, no red flag symptoms{ending}",
+    "{opener}Changes in bowel habits, frequent urination, or urinary discomfort without fever or flank pain{ending}",
+    "{opener}Gradual changes in bowel habits over past few days, no blood in stool, no fever{ending}",
+    "{opener}Mild frequent urination and slight urinary discomfort, no burning or fever, routine checkup{ending}",
+    "{opener}Occasional frequent urination without fever, flank pain, or hematuria, seeking routine evaluation{ending}",
+    "{opener}Mild changes in bowel habits and mild urinary frequency for a few days, otherwise well{ending}",
+    "{opener}Vertigo few times over the past two days, mild and brief, no nausea or speech trouble{ending}",
+    "{opener}Experienced mild vertigo a few times when standing, no headache, no weakness, feeling okay{ending}",
+    "{opener}Occasional vertigo a few times this week, resolved quickly, no vision changes or vomiting{ending}",
+    "{opener}Mild intermittent dizziness a few times, no chest pain, no fainting, routine consultation{ending}",
+
     # PORTAL COMPOSITE FORMATTED STRINGS (ROUTINE)
     "[Reported Symptoms: Mild Cough / Runny Nose | Duration: 1–2 Days] Patient presents with Mild Cough / Runny Nose experienced for 1–2 Days.",
     "[Reported Symptoms: Mild Cough / Runny Nose | Duration: 3–7 Days] Mild congestion, clear mucus, slight tickle in throat, feeling fine otherwise",
@@ -916,12 +965,17 @@ ROUTINE_TEMPLATES = [
     "[Reported Symptoms: Minor Skin Rash / Allergy | Duration: > 1 Week] Small itchy dry eczema patch on inner elbow, need cream refill",
     "[Reported Symptoms: Routine Prescription Refill | Duration: > 1 Week] Patient presents with Routine Prescription Refill experienced for > 1 Week.",
     "[Reported Symptoms: Routine Prescription Refill | Duration: > 1 Week] Need 90-day refill of lisinopril 10mg, asymptomatic and well",
+    "[Reported Symptoms: Cough / Sore Throat | Duration: < 2 Hours] Patient presents with Cough / Sore Throat experienced for < 2 Hours.",
+    "[Reported Symptoms: Cough / Sore Throat | Duration: 1–2 Days] Patient presents with Cough / Sore Throat experienced for 1–2 Days.",
     "[Reported Symptoms: Cough / Sore Throat | Duration: 3–7 Days] Minor throat scratchiness, no fever, no difficulty breathing, drinking tea",
     "[Reported Symptoms: Routine Prescription Refill | Duration: > 1 Week] Refill for Atorvastatin 20mg and Amlodipine 5mg, feeling healthy",
     "[Reported Symptoms: Mild Cough / Runny Nose | Duration: > 1 Week] Seasonal allergy sniffles, clear nasal drainage, completely afebrile",
     "[Reported Symptoms: Minor Skin Rash / Allergy | Duration: 3–7 Days] Dry winter skin patch on forearm, mild itchiness, no open sores",
     "[Reported Symptoms: Routine Prescription Refill, Mild Cough / Runny Nose | Duration: > 1 Week] Need blood pressure medication refill, slight seasonal sniffle",
     "[Reported Symptoms: Sore Throat / Congestion | Duration: > 1 Week] Mild morning congestion and dry throat, no fever, drinks herbal tea",
+    "[Duration: 3–7 Days] Changes in bowel habits, frequent urination, or urinary discomfort",
+    "[Duration: 1–2 Days] vertigo few times",
+    "[Duration: < 2 Hours] Normal pain on leg, and headache",
 
     # INFORMAL / TYPO ROUTINE VARIATIONS
     "{opener}need medecin refil for my presure pills ran out yestarday thanx{ending}",
@@ -989,7 +1043,11 @@ def generate_dataset(num_records: int = 12000, seed: int = 42) -> pd.DataFrame:
                     ending=rng.choice(ENDINGS),
                     temp=rng.choice(FEVERS_HIGH),
                 )
-                return _apply_light_noise(raw.strip(), rng)
+                raw = _apply_light_noise(raw.strip(), rng)
+                if not raw.startswith("[") and rng.random() < 0.15:
+                    portal_dur = rng.choice(["< 2 Hours", "1–2 Days", "3–7 Days", "> 1 Week"])
+                    raw = f"[Duration: {portal_dur}] {raw}"
+                return raw
 
         med_name, med_cond = rng.choice(CHRONIC_MEDS)
         temp_val = rng.choice(FEVERS_HIGH) if label == "Urgent" else rng.choice(FEVERS_MILD)
@@ -1040,7 +1098,12 @@ def generate_dataset(num_records: int = 12000, seed: int = 42) -> pd.DataFrame:
                 duration=rng.choice(DURATIONS),
             )
 
-        return _apply_light_noise(raw.strip(), rng)
+        raw = _apply_light_noise(raw.strip(), rng)
+        # Balance bracketed [Duration: ...] wrappers equally across all 3 classes
+        if not raw.startswith("[") and rng.random() < 0.15:
+            portal_dur = rng.choice(["< 2 Hours", "1–2 Days", "3–7 Days", "> 1 Week"])
+            raw = f"[Duration: {portal_dur}] {raw}"
+        return raw
 
     for label, count in targets.items():
         added = 0

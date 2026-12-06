@@ -438,14 +438,33 @@ KEYWORD_DISPLAY_MAP = {
     "systemic_anaphylaxis_hives_wheezing": "Systemic Anaphylaxis / Hives",
     "anaphylactic_shock_collapse": "Anaphylactic Shock",
     "chest_pressure_emergency_checkbox": "Chest Pressure",
+    "chest_pain_pressure_emergency_checkbox": "Chest Pain / Pressure",
     "difficulty_breathing_emergency_checkbox": "Difficulty Breathing",
+    "shortness_of_breath_emergency_checkbox": "Shortness of Breath",
     "stroke_fast_emergency_checkbox": "Slurred Speech / Facial Droop",
+    "stroke_fast_facial_numbness": "Facial Numbness (Neuro Red Flag)",
     "uncontrolled_bleeding_emergency_checkbox": "Uncontrolled Bleeding",
+    "major_trauma_skull_fracture": "Skull Fracture / Major Head Trauma",
+    "severe_hemorrhage": "Severe Hemorrhage",
+    "trauma_hemodynamic_collapse": "Acute Trauma / Collapse or Uncontrolled Bleeding",
+    "anaphylaxis_allergic_facial_airway": "Anaphylaxis / Facial & Airway Swelling",
     "severe_pain_urgent_checkbox": "Severe Pain",
     "high_fever_urgent_checkbox": "High Fever (>103°F)",
+    "high_fever_celsius_urgent_checkbox": "High Fever >38.5°C",
     "persistent_vomiting_urgent_checkbox": "Persistent Vomiting",
     "severe_headache_urgent_checkbox": "Severe Headache / Migraine",
+    "severe_headache_portal_urgent_checkbox": "Severe Headache",
     "sprain_fracture_urgent_checkbox": "Sprain / Suspected Fracture",
+    "dizziness_fainting_urgent_checkbox": "Dizziness / Fainting",
+    "nausea_vomiting_urgent_checkbox": "Nausea / Vomiting",
+    "allergic_reaction_urgent_checkbox": "Allergic Reaction / Swelling",
+    "acute_injury_bleeding_urgent_checkbox": "Acute Injury / Bleeding",
+    "abdominal_pain_urgent_checkbox": "Abdominal Pain",
+    "acute_febrile_syndrome": "Acute Systemic Symptoms",
+    "high_fever_acute_illness": "High Fever",
+    "high_fever_systemic": "High Fever",
+    "acute_systemic_symptoms": "Acute Systemic Symptoms",
+    "acute_neuro_vestibular_syndrome": "Acute Vestibular / Neurologic Symptoms",
     "acute_high_fever_infection": "High Fever / Infection",
     "acute_suppurative_otitis_media": "Acute Otitis Media",
     "acute_appendicitis_abdomen": "Acute RLQ Abdominal Pain",
@@ -469,23 +488,29 @@ def is_negated_phrase(text: str, match_start: int, match_end: int) -> bool:
     """
     lower = text.lower()
     
-    # Pre-window (look back up to 50 chars before match)
+    # Pre-window (look back up to 50 chars before match, stopping at sentence/bracket boundaries)
     pre_window = lower[max(0, match_start - 50):match_start]
+    boundary_matches = list(re.finditer(r'[.;:!?|\[\]\n]', pre_window))
+    if boundary_matches:
+        pre_window = pre_window[boundary_matches[-1].end():]
     
     # Handle contrastive boundaries (e.g., "Severe chest pain, but mild nausea" -> "but" isolates mild nausea)
-    contrast_match = re.search(r'\b(?:but|however|although|yet|except)\b', pre_window)
-    if contrast_match:
-        pre_window = pre_window[contrast_match.end():]
+    contrast_matches = list(re.finditer(r'\b(?:but|however|although|yet|except)\b', pre_window))
+    if contrast_matches:
+        pre_window = pre_window[contrast_matches[-1].end():]
         
-    neg_pre = re.search(
-        r'\b(?:no|not|neither|nor|never|without|denies|denied|denying|negative for|zero|free of|rule out|cleared of)\b\s*(?:more\s+|any\s+|severe\s+|acute\s+)?$',
-        pre_window.strip()
-    ) or re.search(
-        r'\b(?:no|not|do not have|don\'t have|does not have|doesn\'t have|did not have|didn\'t have|denies|denied|denying|without|never|negative for|zero|free of)\s+(?:any\s+|more\s+|severe\s+|acute\s+)?(?:\w+\s+){0,3}$',
-        pre_window.strip()
-    )
-    if neg_pre:
-        return True
+    pre_stripped = pre_window.strip()
+    # Do not treat phrases like "cannot stop" / "will not stop" as symptom negation
+    if not re.search(r'\b(?:cannot|can\'t|cant|will not|won\'t|wont|could not|couldn\'t|not)\s+stop$', pre_stripped):
+        neg_pre = re.search(
+            r'\b(?:no|not(?:\s+(?:having|experiencing))?|neither|nor|never|without|denies|denied|denying|negative for|zero|free of|rule out|cleared of)\b(?:\s+(?:more|any|severe|acute|a|an))?$',
+            pre_stripped
+        ) or re.search(
+            r'\b(?:no|do not have|don\'t have|does not have|doesn\'t have|did not have|didn\'t have|denies|denied|denying|without|never|negative for|zero|free of|not having|not experiencing)\b(?:\s+(?:any|more|severe|acute|a|an|signs of|evidence of))?(?:\s+\w+){0,3}$',
+            pre_stripped
+        )
+        if neg_pre:
+            return True
         
     # Check preventative anxiety context: e.g. "Worried about heart attack risk in future, currently asymptomatic"
     if re.search(r'\b(?:worried about|fear of|risk of|family history of|concern for)\b', pre_window):
@@ -509,6 +534,23 @@ def is_negated_phrase(text: str, match_start: int, match_end: int) -> bool:
     return False
 
 
+def _match_checkbox_map(checkbox_map: dict, portal_checkboxes: list) -> list:
+    """Match parsed portal checkboxes against a label->keyword map without substring collisions."""
+    matched_keywords = []
+    for pcb in portal_checkboxes:
+        pcb_low = re.sub(r'\s+', ' ', pcb.lower().strip())
+        exact = [kw for cb, kw in checkbox_map.items() if re.sub(r'\s+', ' ', cb.lower().strip()) == pcb_low]
+        if exact:
+            matched_keywords.extend(exact)
+            continue
+        partial = [(len(cb), kw) for cb, kw in checkbox_map.items() if cb.lower() in pcb_low]
+        if partial:
+            # Prefer longest match so 'Severe Headache / Migraine' does not double-match 'Severe Headache'
+            partial.sort(key=lambda x: x[0], reverse=True)
+            matched_keywords.append(partial[0][1])
+    return matched_keywords
+
+
 def hybrid_clinical_triage(symptom_text: str):
     """
     Hybrid Clinical Triage Engine:
@@ -518,23 +560,42 @@ def hybrid_clinical_triage(symptom_text: str):
     4. Calibrated ML Inference with Safety Threshold
     """
     raw_lower = symptom_text.lower().strip()
+    if not raw_lower:
+        return "Routine", [], "fallback", 0.5
     raw_keywords = []
 
     # LAYER 1: PATIENT PORTAL STRUCTURED CHECKBOX AUDIT
     portal_match = re.search(r'\[Reported Symptoms:\s*([^|\]]+)', symptom_text, re.IGNORECASE)
     portal_checkboxes = []
     if portal_match:
-        portal_checkboxes = [s.strip() for s in portal_match.group(1).split(",")]
-        
+        portal_checkboxes = [s.strip() for s in portal_match.group(1).split(",") if s.strip()]
+
     emergency_checkbox_map = {
         "Chest Pressure / Radiating Pain": "chest_pressure_emergency_checkbox",
+        "Chest Pain / Pressure": "chest_pain_pressure_emergency_checkbox",
         "Difficulty Breathing": "difficulty_breathing_emergency_checkbox",
+        "Shortness of Breath": "shortness_of_breath_emergency_checkbox",
         "Slurred Speech / Facial Droop": "stroke_fast_emergency_checkbox",
         "Uncontrolled Bleeding": "uncontrolled_bleeding_emergency_checkbox"
     }
-    for cb, kw in emergency_checkbox_map.items():
-        if any(cb.lower() in pcb.lower() for pcb in portal_checkboxes):
-            raw_keywords.append(kw)
+    raw_keywords.extend(_match_checkbox_map(emergency_checkbox_map, portal_checkboxes))
+
+    urgent_checkbox_map = {
+        "Severe Pain": "severe_pain_urgent_checkbox",
+        "High Fever (>103°F)": "high_fever_urgent_checkbox",
+        "High Fever >38.5°C": "high_fever_celsius_urgent_checkbox",
+        "Persistent Vomiting": "persistent_vomiting_urgent_checkbox",
+        "Severe Headache / Migraine": "severe_headache_urgent_checkbox",
+        "Severe Headache": "severe_headache_portal_urgent_checkbox",
+        "Sprain / Suspected Fracture": "sprain_fracture_urgent_checkbox",
+        "Dizziness / Fainting": "dizziness_fainting_urgent_checkbox",
+        "Nausea / Vomiting": "nausea_vomiting_urgent_checkbox",
+        "Allergic Reaction / Swelling": "allergic_reaction_urgent_checkbox",
+        "Acute Injury / Bleeding": "acute_injury_bleeding_urgent_checkbox",
+        "Abdominal Pain": "abdominal_pain_urgent_checkbox",
+    }
+    urgent_checkbox_kws = _match_checkbox_map(urgent_checkbox_map, portal_checkboxes)
+    has_urgent_checkbox = bool(urgent_checkbox_kws)
 
     # LAYER 2: DETERMINISTIC RED-FLAG SAFETY RULES (Emergency)
     cardiac_patterns = [
@@ -561,6 +622,7 @@ def hybrid_clinical_triage(symptom_text: str):
 
     neuro_patterns = [
         (r'\b(?:facial droop|face is drooping|facial drooping)\b', "stroke_fast_facial_droop"),
+        (r'\b(?:numb\s+face|face\s+(?:is|feels)\s+numb|facial\s+numbness|numbness\s+(?:in|on)\s+(?:the\s+|my\s+)?face|numb\s+lips)\b', "stroke_fast_facial_numbness"),
         (r'\b(?:arm paralysis|arm weakness|cannot lift arm|can\'t lift arm|one side .*? (?:numb|weak|paralyzed)|hemiparesis)\b', "stroke_fast_arm_weakness"),
         (r'\b(?:slurred speech|garbled speech|incomprehensible speech|words coming out jumbled)\b', "stroke_fast_slurred_speech"),
         (r'\b(?:worst headache of (?:my )?life|thunderclap onset|thunderclap)\b', "subarachnoid_thunderclap_headache"),
@@ -575,11 +637,13 @@ def hybrid_clinical_triage(symptom_text: str):
     trauma_patterns = [
         (r'\b(?:arterial|spurting|pulsatile|uncontrolled)\b.{0,30}\b(?:bleed\w*|blood|hemorrhage)\b', "arterial_uncontrolled_hemorrhage"),
         (r'\b(?:blood spurting|spurting bright red blood|towels soaked through)\b', "arterial_active_spurting_blood"),
+        (r'\b(?:severe|heavy|profuse|massive|major)\s+bleed(?:ing|s)?\b(?!\s*(?:is\s+|has\s+)?(?:controlled|stopped))', "severe_hemorrhage"),
         (r'\bhaevy bleedin spurting\b|\bcant stop it loosing conciousnes\b', "misspelled_severe_bleeding_syncope"),
         (r'\b(?:vomiting|emesis)\b.{0,30}\b(?:coffee-ground|dark blood|large quantities of .*? blood)\b', "upper_gi_bleeding_hematemesis"),
         (r'\b(?:coffee-ground blood|dark coffee-ground)\b', "coffee_ground_emesis"),
         (r'\bblack tarry stools\b.{0,30}\b(?:dizziness|syncope|extreme dizziness)\b', "melena_hemodynamic_instability"),
         (r'\b(?:motor vehicle collision|high speed .*? collision|car crash)\b.{0,40}\b(?:unconscious|skull|steering wheel|open skull depression)\b', "major_trauma_tbi"),
+        (r'\b(?:broken skull|fractured skull|skull fracture|cracked skull|depressed skull|skull\s+(?:is\s+)?(?:broken|fractured|cracked))\b', "major_trauma_skull_fracture"),
         (r'\bopen skull depression\b', "open_depressed_skull_fracture"),
         (r'\b(?:open fracture|compound fracture|bone protruding)\b', "open_compound_fracture")
     ]
@@ -587,7 +651,7 @@ def hybrid_clinical_triage(symptom_text: str):
     anaphylaxis_patterns = [
         (r'\b(?:throat closing|tongue swelling rapidly|tongue swelling|anaphylaxis|anaphylactic)\b', "anaphylaxis_airway_swelling"),
         (r'\bfull body hives\b.{0,40}\b(?:wheezing|swelling|throat|struggling to breathe)\b', "systemic_anaphylaxis_hives_wheezing"),
-        (r'\b(?:bee stings?|peanut sauce|allergen)\b.{0,50}\b(?:faint|bp dropping|lips blue|struggling to inhale|throat closing)\b', "anaphylactic_shock_collapse")
+        (r'\b(?:bee stings?|peanut sauce|allergen)\b.{0,50}\b(?:faint|bp dropping|lips blue|struggling to inhale|throat closing)\b', "anaphylactic_shock_collapse"),
     ]
 
     all_emergency_patterns = (
@@ -597,12 +661,52 @@ def hybrid_clinical_triage(symptom_text: str):
     emergency_triggered = bool(raw_keywords)
     for pat, label in all_emergency_patterns:
         for match in re.finditer(pat, raw_lower):
-            if not is_negated_phrase(symptom_text, match.start(), match.end()):
+            if is_negated_phrase(symptom_text, match.start(), match.end()):
+                continue
+            if match.lastindex and is_negated_phrase(symptom_text, match.start(1), match.end(1)):
+                continue
+            if label == "severe_hemorrhage":
+                post_ctx = raw_lower[match.start():min(len(raw_lower), match.end() + 60)]
+                if re.search(r'\bbleeding(?:\s*,\s*|\s+(?:(?:is|has|was|now|been)\s+)*)(?:controlled|stopped)\b|\b(?:is|has|was|now)\s+(?:controlled|stopped)\b|\bstopped\s+bleeding\b', post_ctx) and not re.search(r'\b(?:not|never|won\'t|will not|cannot|can\'t|uncontrolled)\b', post_ctx):
+                    continue
+            emergency_triggered = True
+            raw_keywords.append(label)
+
+    # Extract narrative after optional [Reported Symptoms: ... | Duration: ...] header
+    narrative_part = re.sub(r'^\[[^\]]*\]\s*', '', raw_lower)
+
+    # Escalate Allergic Reaction / Swelling (checkbox or free-text allergy) when paired with facial/airway symptoms
+    has_free_text_allergy = any(
+        not is_negated_phrase(narrative_part, m.start(), m.end())
+        for m in re.finditer(r'\b(?:allergic reaction|allergy|hives)\b', narrative_part)
+    )
+    if "allergic_reaction_urgent_checkbox" in urgent_checkbox_kws or has_free_text_allergy:
+        allergy_airway_pat = (
+            r'\b(?:numb\s+face|face\s+(?:is|feels)\s+numb|facial\s+numbness|numbness\s+(?:in|on)\s+(?:the\s+|my\s+)?face|numb\s+lips|'
+            r'(?:lip|tongue|throat|face|facial|airway)\s+swelling|swollen\s+(?:lips?|tongue|throat|face)|'
+            r'throat\s+(?:(?:is|feels)\s+)?(?:closing|tight(?:ness)?|swelling)|tight\s+throat|(?:swelling|tightness)\s+in\s+(?:my\s+|the\s+)?throat|'
+            r'airway|wheezing|stridor|(?:trouble|difficulty)\s+(?:swallowing|breathing)|shortness\s+of\s+breath|faint(?:ing|ed)?)\b'
+        )
+        for match in re.finditer(allergy_airway_pat, narrative_part):
+            if not is_negated_phrase(narrative_part, match.start(), match.end()):
                 emergency_triggered = True
-                raw_keywords.append(label)
+                raw_keywords.append("anaphylaxis_allergic_facial_airway")
+
+    # Escalate Acute Injury / Bleeding checkbox when narrative indicates collapse or unstoppable bleeding
+    if "acute_injury_bleeding_urgent_checkbox" in urgent_checkbox_kws:
+        bleeding_collapse_pat = (
+            r'\b(?:faint(?:ing|ed)?|collaps(?:e|ed|ing)|losing consciousness|lost consciousness|'
+            r'loosing conciousnes|black(?:ed|ing) out|'
+            r'bleeding\s+(?:will not|won\'t|cannot|can\'t)\s+stop|'
+            r'(?:will not|won\'t|cannot|can\'t)\s+stop\s+bleeding)\b'
+        )
+        for match in re.finditer(bleeding_collapse_pat, narrative_part):
+            if not is_negated_phrase(narrative_part, match.start(), match.end()):
+                emergency_triggered = True
+                raw_keywords.append("trauma_hemodynamic_collapse")
 
     if emergency_triggered:
-        display_kws = [KEYWORD_DISPLAY_MAP.get(k, k.replace("_", " ").title()) for k in set(raw_keywords)]
+        display_kws = [KEYWORD_DISPLAY_MAP.get(k, k.replace("_", " ").title()) for k in dict.fromkeys(raw_keywords)]
         return "Emergency", display_kws, "deterministic_red_flag", 1.0
 
     # LAYER 3: ROUTINE & WELLNESS FAST-PATH
@@ -610,23 +714,32 @@ def hybrid_clinical_triage(symptom_text: str):
         "Routine Prescription Refill",
         "Mild Cough / Runny Nose",
         "Sore Throat / Congestion",
-        "Minor Skin Rash / Allergy"
+        "Minor Skin Rash / Allergy",
+        "Cough / Sore Throat",
     ]
     has_routine_checkbox = any(
-        any(rc.lower() in pcb.lower() for pcb in portal_checkboxes)
+        any(rc.lower() == pcb.lower() for pcb in portal_checkboxes)
         for rc in routine_checkboxes
     )
 
+    # Evaluate acute exclusions against narrative (or non-checkbox text) so checkbox labels
+    # themselves don't interfere, while any narrative red-flag blocks Routine fast-path.
     acute_exclusion_patterns = [
-        r'\b(?:high fever|10[2-5](?:\.\d)?\s*f|rigors|flank pain|pyelonephritis)\b',
-        r'\b(?:right lower quadrant|10/10 stabbing|severe abdominal pain|vomit(?:ed|ing)?\s+[5-9]\b|vomited \d{2}|unable to tolerate sips)\b',
+        r'\b(?:high fever|sudden\s+(?:high\s+)?fever|fever|rigors|chills|flank pain|pyelonephritis)\b',
+        r'(?<!>)\b(?:38\.[5-9]|39(?:\.\d)?|40(?:\.\d)?|41(?:\.\d)?)\s*°?\s*c\b',
+        r'(?<!>)\b10[1-5](?:\.\d)?\s*°?\s*f\b',
+        r'\bpain behind (?:the )?eyes\b',
+        r'\b(?:right lower quadrant|10/10 stabbing|severe abdominal pain|vomit(?:ed|ing)?|throwing up|nausea|unable to tolerate sips)\b',
         r'\b(?:loud pop in ankle|inability to bear any weight|deformed and swollen|cannot move fingers)\b',
         r'\b(?:punctured hand|rusty nail|red streak spreading|throbbing warmth and pus)\b',
         r'\b(?:deep laceration|kitchen knife|gaping open)\b',
-        r'\b(?:severe throbbing migraine|throbbing headache|bad headacke)\b',
+        r'\b(?:severe throbbing migraine|throbbing headache|bad headacke|severe headache|migraine|thunderclap|photophobia|stiff neck|neck stiffness|blurred vision|vision loss)\b',
         r'\b(?:sprained my ankel real bad|can barely walk|shooting down sciatica)\b',
         r'\b(?:rust-colored sputum|cough with .*? fever 10[2-5])\b',
-        r'\b(?:burning sensation when i pee|lower belly ache)\b'
+        r'\b(?:burning sensation when i pee|burning urination|painful urination|dysuria|lower belly ache|hematuria|blood in (?:the )?(?:urine|stool|bowel)|bloody (?:urine|stool|diarrhea)|rectal bleeding|melena|urinary retention|inability to empty bladder)\b',
+        r'\b(?:shortness of breath|trouble breathing|difficulty breathing|chest pain|chest pressure|wheezing|stridor)\b',
+        r'\b(?:numb(?:ness)?|weakness|slurred|paralysis|faint(?:ing|ed)?|syncope|nystagmus|incapacitating|diplopia|double vision|ataxia|unsteady gait)\b',
+        r'\bsevere\s+(?:pain|aches?|fever|chills|bleeding|swelling|cramps?|vertigo|dizziness|cough|nausea|rash|infection)\b',
     ]
     has_acute_complaint = False
     for aep in acute_exclusion_patterns:
@@ -644,7 +757,7 @@ def hybrid_clinical_triage(symptom_text: str):
         r'\b(?:annual wellness|wellness physical|annual physical|preventative blood panel)\b',
         r'\b(?:routine follow up|review my fasting glucose|routine checkup|regular blood pressure checkup)\b',
         r'\b(?:doctor note for return to work|clearance note)\b',
-        r'\b(?:mild runny nose|sneezing|slight tickle in throat|mild cold symptoms|slite caugh and snotty nose)\b',
+        r'\b(?:mild runny nose|mild sore throat|sneezing|slight tickle in throat|mild cold symptoms|slite caugh and snotty nose)\b',
         r'\b(?:occasional mild dry cough .*? no fever|mild congestion, clear mucus)\b',
         r'\bmild pharyngitis, drinking tea, no fever\b',
         r'\b(?:small dry itchy eczema patch|itchy dry eczema patch|small itchy dry patch)\b',
@@ -661,19 +774,26 @@ def hybrid_clinical_triage(symptom_text: str):
         r'\bpain is completely gone, need clearance note\b',
         r'\bbreathing is completely normal\b',
         r'\bcurrently having zero symptoms\b',
-        r'\bfeeling completely normal today\b'
+        r'\bfeeling completely normal today\b',
+        # Benign uncomplicated primary-care complaints without red flags
+        r'\b(?:normal pain|mild pain|slight pain|ordinary headache|mild headache)\b',
+        r'\b(?:changes in bowel habits|bowel habit changes|frequent urination|urinary discomfort)\b',
+        r'\b(?:vertigo few times|mild vertigo|occasional vertigo|occasional dizziness|mild dizziness)\b',
     ]
     
     is_routine_candidate = has_routine_checkbox or any(
         re.search(pat, raw_lower) for pat in routine_positive_patterns
     )
 
-    if is_routine_candidate and not has_acute_complaint:
+    if is_routine_candidate and not has_acute_complaint and not has_urgent_checkbox:
         return "Routine", [], "routine_wellness_fast_path", 1.0
 
     # LAYER 4: DETERMINISTIC URGENT CLINICAL RULES
     urgent_patterns = [
         (r'\b(?:high fever of 103|fever of 102|fever 102|fever 103|severe rigors|flank pain|burning urination)\b', "acute_high_fever_infection"),
+        (r'\b(?:sudden\s+(?:high\s+)?fever|high\s+fever(?!\s*(?:>|[(]?>)))\b|(?<!>)\b(?:38\.[5-9]|39(?:\.\d)?|40(?:\.\d)?|41(?:\.\d)?)\s*°?\s*c\b|(?<!>)\b10[2-5](?:\.\d)?\s*°?\s*f\b', "high_fever_systemic"),
+        (r'\b(?:pain behind (?:the )?eyes|retro-?orbital pain)\b|\bsudden\s+(?:high\s+)?fever\b.{0,120}\b(headache|aches|nausea|vomiting|rash)\b|\bfever\b.{0,120}\b(severe aches|muscle/joint/bone aches|body aches|rash|vomiting|rigors|chills|flank pain)\b', "acute_systemic_symptoms"),
+        (r'\b(?:vertigo|dizziness|dizzy)\b.{0,80}\b(diplopia|double vision|blurred vision|vision loss|ataxia|unsteady gait|nystagmus|incapacitating|vomit(?:ing|ed)|weakness|slurred|faint(?:ing|ed)?|syncope)\b', "acute_neuro_vestibular_syndrome"),
         (r'\bsevere acute ear pain .*? 102f fever\b', "acute_suppurative_otitis_media"),
         (r'\b(?:right lower quadrant|rlq|pain worsened by walking|10/10 stabbing abdominal|vomiting bile)\b', "acute_appendicitis_abdomen"),
         (r'\b(?:vomited 8 times|unable to tolerate sips of water|cannot keep liquids down for 24 hours)\b', "severe_dehydration_gastroenteritis"),
@@ -683,30 +803,27 @@ def hybrid_clinical_triage(symptom_text: str):
         (r'\b(?:sharp sudden lower back spasm|pain shooting down sciatica nerve|can barely walk)\b', "acute_lumbar_radiculopathy"),
         (r'\b(?:severe throbbing migraine with aura|throbbing unilateral headache|bad headacke throbbing cant sleep)\b', "status_migrainosus"),
         (r'\b(?:punctured hand|rusty nail|red streak spreading up forearm|throbbing warmth and pus)\b', "ascending_lymphangitis_cellulitis"),
-        (r'\b(?:deep laceration on palm|gaping open|bleeding controlled with direct pressure)\b', "complex_laceration_requiring_suture"),
+        (r'\b(?:deep laceration|gaping open|bleeding\s+(?:is\s+)?(?:controlled|stopped)(?:\s+with\s+(?:direct\s+)?pressure|\s+with\s+towel)?)\b', "complex_laceration_requiring_suture"),
         (r'\b(?:productive cough with rust-colored sputum|rust-colored sputum)\b', "community_acquired_pneumonia")
     ]
-    urgent_checkbox_map = {
-        "Severe Pain": "severe_pain_urgent_checkbox",
-        "High Fever (>103°F)": "high_fever_urgent_checkbox",
-        "Persistent Vomiting": "persistent_vomiting_urgent_checkbox",
-        "Severe Headache / Migraine": "severe_headache_urgent_checkbox",
-        "Sprain / Suspected Fracture": "sprain_fracture_urgent_checkbox"
-    }
-    urgent_triggered = False
-    for cb, kw in urgent_checkbox_map.items():
-        if any(cb.lower() in pcb.lower() for pcb in portal_checkboxes):
-            urgent_triggered = True
-            raw_keywords.append(kw)
+    urgent_triggered = has_urgent_checkbox
+    raw_keywords.extend(urgent_checkbox_kws)
 
     for pat, label in urgent_patterns:
         for m in re.finditer(pat, raw_lower):
-            if not is_negated_phrase(symptom_text, m.start(), m.end()):
-                urgent_triggered = True
-                raw_keywords.append(label)
+            if is_negated_phrase(symptom_text, m.start(), m.end()):
+                continue
+            if m.lastindex:
+                if any(
+                    m.group(gi) is not None and is_negated_phrase(symptom_text, m.start(gi), m.end(gi))
+                    for gi in range(1, m.lastindex + 1)
+                ):
+                    continue
+            urgent_triggered = True
+            raw_keywords.append(label)
 
     if urgent_triggered:
-        display_kws = [KEYWORD_DISPLAY_MAP.get(k, k.replace("_", " ").title()) for k in set(raw_keywords)]
+        display_kws = [KEYWORD_DISPLAY_MAP.get(k, k.replace("_", " ").title()) for k in dict.fromkeys(raw_keywords)]
         return "Urgent", display_kws, "deterministic_urgent_rule", 1.0
 
     # LAYER 5: CALIBRATED ML INFERENCE (MATCHING PREPROCESSING)
@@ -714,6 +831,9 @@ def hybrid_clinical_triage(symptom_text: str):
         processed_text = preprocess_text(symptom_text)
     except Exception as e:
         processed_text = symptom_text.lower()
+
+    if not processed_text.strip():
+        return "Routine", [], "fallback", 0.5
         
     if triage_model is not None:
         try:
@@ -725,11 +845,12 @@ def hybrid_clinical_triage(symptom_text: str):
                 # If Emergency probability is even moderately elevated, escalate for safety
                 if prob_dict.get("Emergency", 0.0) >= 0.35:
                     return "Emergency", ["Elevated Emergency Risk"], "calibrated_ml_safety", prob_dict["Emergency"]
-                elif prob_dict.get("Urgent", 0.0) >= 0.35:
-                    return "Urgent", ["Elevated Urgent Risk"], "calibrated_ml", prob_dict["Urgent"]
-                else:
-                    pred_class = max(prob_dict, key=prob_dict.get)
-                    return pred_class, [], "calibrated_ml", prob_dict[pred_class]
+                pred_class = max(prob_dict, key=prob_dict.get)
+                kws = (
+                    ["Elevated Emergency Risk"] if pred_class == "Emergency"
+                    else (["Elevated Urgent Risk"] if pred_class == "Urgent" else [])
+                )
+                return pred_class, kws, "calibrated_ml", prob_dict[pred_class]
             else:
                 pred = triage_model.predict([processed_text])[0]
                 return pred, [], "ml_prediction", 0.85

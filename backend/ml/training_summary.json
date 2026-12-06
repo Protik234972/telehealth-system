@@ -4,13 +4,13 @@
   "test_rows": 2400,
   "cv_folds": 5,
   "best_params": {
-    "clf__estimator__C": "10",
+    "clf__estimator__C": "1",
     "tfidf__ngram_range": "(1, 2)"
   },
-  "best_cv_score": 0.9998958333333334,
+  "best_cv_score": 0.9997916666666666,
   "vocab_size": 5000,
-  "model_bytes": 1469516,
-  "test_accuracy": 1.0,
+  "model_bytes": 815823,
+  "test_accuracy": 0.9995833333333334,
   "labels": [
     "Emergency",
     "Urgent",
@@ -18,8 +18,8 @@
   ],
   "confusion_matrix": [
     [
-      800,
-      0,
+      799,
+      1,
       0
     ],
     [
@@ -36,14 +36,14 @@
   "classification_report": {
     "Emergency": {
       "precision": 1.0,
-      "recall": 1.0,
-      "f1-score": 1.0,
+      "recall": 0.99875,
+      "f1-score": 0.9993746091307066,
       "support": 800.0
     },
     "Urgent": {
-      "precision": 1.0,
+      "precision": 0.9987515605493134,
       "recall": 1.0,
-      "f1-score": 1.0,
+      "f1-score": 0.9993753903810119,
       "support": 800.0
     },
     "Routine": {
@@ -52,17 +52,17 @@
       "f1-score": 1.0,
       "support": 800.0
     },
-    "accuracy": 1.0,
+    "accuracy": 0.9995833333333334,
     "macro avg": {
-      "precision": 1.0,
-      "recall": 1.0,
-      "f1-score": 1.0,
+      "precision": 0.9995838535164377,
+      "recall": 0.9995833333333334,
+      "f1-score": 0.9995833331705728,
       "support": 2400.0
     },
     "weighted avg": {
-      "precision": 1.0,
-      "recall": 1.0,
-      "f1-score": 1.0,
+      "precision": 0.9995838535164377,
+      "recall": 0.9995833333333334,
+      "f1-score": 0.9995833331705728,
       "support": 2400.0
     }
   }

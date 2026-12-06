@@ -9,7 +9,7 @@ from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.metrics import accuracy_score, classification_report, confusion_matrix
 from sklearn.model_selection import GridSearchCV, train_test_split
 from sklearn.pipeline import Pipeline
-from sklearn.svm import SVC
+from sklearn.svm import LinearSVC
 
 warnings.filterwarnings("ignore")
 
@@ -44,15 +44,15 @@ def train_model():
         X, y, test_size=0.2, random_state=42, stratify=y
     )
 
-    print("Setting up TF-IDF + Calibrated Linear SVM pipeline and 5-fold GridSearchCV...")
+    print("Setting up TF-IDF + Calibrated LinearSVC (OvR) pipeline and 5-fold GridSearchCV...")
     pipeline = Pipeline([
         ("tfidf", TfidfVectorizer(max_features=5000, sublinear_tf=True)),
-        ("clf", CalibratedClassifierCV(SVC(kernel="linear", class_weight="balanced"), cv=3)),
+        ("clf", CalibratedClassifierCV(LinearSVC(class_weight="balanced", random_state=42), cv=5)),
     ])
 
     parameters = {
         "tfidf__ngram_range": [(1, 2), (1, 3)],
-        "clf__estimator__C": [1, 10],
+        "clf__estimator__C": [0.5, 1, 5, 10],
     }
 
     grid_search = GridSearchCV(pipeline, parameters, cv=5, n_jobs=-1, verbose=1)
